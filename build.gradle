@@ -16,6 +16,23 @@ repositories {
     maven { url = 'https://repo.opencollab.dev/maven-releases/' }
     maven { url = 'https://repo.opencollab.dev/maven-snapshots/' }
     maven { url = 'https://mccheatz.github.io/maven_repo/' }
+
+    // The original mccheatz maven repo is gone; its contents were mirrored here.
+    // The exact layout/branch is not certain, so several variants are tried (missing ones are simply skipped).
+    ['main', 'master'].each { branch ->
+        def base = "https://raw.githubusercontent.com/SkidderMC/ProtoHax-PackageGit/${branch}"
+        maven {
+            url = "${base}/maven_repo/"
+            content { includeGroup 'coelho.msftauth'; includeGroup 'dev.sora.networking' }
+        }
+        // layout with dotted group folders (e.g. coelho.msftauth/minecraft-msftauth/<version>/)
+        ivy {
+            url = "${base}/"
+            patternLayout { artifact '[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier]).[ext]' }
+            metadataSources { artifact() }
+            content { includeGroup 'coelho.msftauth'; includeGroup 'dev.sora.networking' }
+        }
+    }
 }
 
 configurations {
@@ -36,35 +53,4 @@ dependencies {
     }
     embed 'io.github._0x9fff00.leveldb:leveldb:0.10.2'
     embed('com.squareup.okhttp3:okhttp:4.11.0') {
-        exclude group: 'org.jetbrains.kotlin'
-    }
-}
-
-// Target Java 11 bytecode but allow building with any installed JDK (11+),
-// so the same build works on GitHub Actions / Android Studio (JDK 17 is required by Android Gradle Plugin 8).
-java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
-}
-
-compileKotlin {
-    kotlinOptions.jvmTarget = '11'
-}
-
-compileTestKotlin {
-    kotlinOptions.jvmTarget = '11'
-}
-
-shadowJar {
-    archiveClassifier.set('')
-    configurations = [project.configurations.embed]
-    duplicatesStrategy DuplicatesStrategy.EXCLUDE
-}
-
-publishing {
-    publications {
-        shadow(MavenPublication) { publication ->
-            project.shadow.component(publication)
-        }
-    }
-}
+        ex

@@ -14,7 +14,11 @@ import java.io.File
  */
 class LevelDBWorld(val folder: File) {
 
-	private val db = Iq80DBFactory.factory.open(folder, Options().createIfMissing(true).compressionType(CompressionType.ZLIB_RAW))
+	private val db = Iq80DBFactory.factory.open(folder, Options().createIfMissing(true).compressionType(
+		// the replacement LevelDB library may not have ZLIB_RAW, so look it up by name instead of failing the whole build
+		CompressionType.values().firstOrNull { it.name == "ZLIB_RAW" }
+			?: error("This build's LevelDB library has no ZLIB_RAW support, world download is unavailable")
+	))
 
 	fun close() {
 		db.close()

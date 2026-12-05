@@ -33,9 +33,22 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+
+      - name: Show the error summary
+        if: failure()
+        run: |
+          echo "=== ERRORS ==="
+          grep -n -E "^e: |error:|What went wrong|Could not|FAILED|Execution failed" -A4 build.log | head -80
 
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: ProtoHax-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log

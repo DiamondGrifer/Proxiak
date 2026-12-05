@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The mapping data is a git submodule. If the project was uploaded as plain files
+      # (e.g. a zip), the folder is empty, so download it here.
+      - name: Fetch mapping data if missing
+        run: |
+          D=src/main/resources/assets/mcpedata
+          if [ ! -f "$D/item_tags.json" ]; then
+            rm -rf "$D"
+            git clone --depth 1 https://github.com/mccheatz/mcpedata.git "$D"
+            rm -rf "$D/.git"
+          fi
+          ls "$D"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProtoHax-apk
+          path: app/build/outputs/apk/debug/*.apk
